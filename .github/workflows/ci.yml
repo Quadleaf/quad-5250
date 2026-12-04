@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The protocol library and the web server are cross-platform. The WPF
+  # desktop client, the MCP server and their tests build on Windows in the
+  # Installer workflow.
+  dotnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: |
+          dotnet build tests/Quad5250.Protocol.Tests --configuration Release -warnaserror:NU1901,NU1902,NU1903,NU1904
+          dotnet build tests/Quad5250.Server.Tests --configuration Release -warnaserror:NU1901,NU1902,NU1903,NU1904
+
+      - name: Test
+        run: |
+          dotnet test tests/Quad5250.Protocol.Tests --no-build --configuration Release
+          dotnet test tests/Quad5250.Server.Tests --no-build --configuration Release
+
+      - name: Check for vulnerable packages
+        run: |
+          for p in tests/Quad5250.Protocol.Tests tests/Quad5250.Server.Tests; do
+            dotnet list "$p" package --vulnerable --include-transitive
+          done | tee vuln.txt
+          if grep -q ">" vuln.txt; then echo "Vulnerable packages found"; exit 1; fi
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/web
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: src/web/.nvmrc
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit
+        run: npm audit --audit-level=low

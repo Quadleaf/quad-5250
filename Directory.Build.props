@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Quadleaf</Authors>
+    <Company>Quadleaf</Company>
+    <Copyright>Copyright (c) 2026 Quadleaf</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Quadleaf/quad-5250</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Quadleaf/quad-5250</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+</Project>
